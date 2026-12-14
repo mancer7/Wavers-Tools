@@ -1,0 +1,634 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Android id Changer</title>
+<style>
+  *{box-sizing:border-box;-webkit-tap-highlight-color:rgba(0,0,0,.06)}
+  html,body{margin:0;background:#f1f1f1;color:#212121;font-family:"Roboto",sans-serif;-webkit-text-size-adjust:100%}
+  .mono{font-family:"Roboto Mono","Droid Sans Mono",monospace}
+
+  .bar{position:sticky;top:0;z-index:5;background:#f57c00;color:#fff;height:56px;display:flex;align-items:center;gap:6px;
+    padding:0 8px 0 16px;box-shadow:0 2px 4px rgba(0,0,0,.2)}
+  .bar h1{font-size:19px;font-weight:500;margin:0;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .bar .st{font-size:12px;font-weight:500;background:rgba(0,0,0,.18);padding:3px 8px;border-radius:3px;white-space:nowrap}
+  .icon-btn{background:none;border:0;color:#fff;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;padding:0}
+  .icon-btn:active{background:rgba(255,255,255,.2)}
+
+  main{padding:10px 8px 24px}
+  .card{background:#fff;border-radius:4px;box-shadow:0 1px 2px rgba(0,0,0,.15);margin-bottom:10px;overflow:hidden}
+  .head{font-size:14px;font-weight:500;color:#ef6c00;padding:14px 16px 0}
+  .body{padding:8px 16px 12px}
+
+  .id{font-size:22px;letter-spacing:1px;padding:6px 0 2px;word-break:break-all;user-select:all;-webkit-user-select:all}
+  .id.empty{font-family:"Roboto",sans-serif;font-size:15px;letter-spacing:0;color:#9e9e9e}
+  .small{font-size:12.5px;color:#757575}
+
+  .actions{display:flex;justify-content:flex-end;gap:4px;padding:0 8px 8px}
+  .tbtn{background:none;border:0;color:#ef6c00;font:500 14px "Roboto",sans-serif;text-transform:uppercase;
+    letter-spacing:.5px;padding:10px 12px;border-radius:3px}
+  .tbtn:active{background:rgba(245,124,0,.12)}
+
+  label{display:block;font-size:12px;color:#757575;margin-top:4px}
+  input{width:100%;border:0;border-bottom:1px solid #bdbdbd;background:transparent;font-size:19px;padding:8px 0 6px;
+    outline:none;color:#212121;border-radius:0;letter-spacing:1px}
+  input:focus{border-bottom:2px solid #f57c00;padding-bottom:5px}
+  input.bad{border-bottom:2px solid #d32f2f;padding-bottom:5px}
+  input:disabled{color:#9e9e9e;border-bottom:1px dashed #bdbdbd}
+  .help{display:flex;justify-content:space-between;gap:10px;font-size:12px;color:#757575;margin-top:5px}
+  .help.bad{color:#d32f2f}
+
+  .btns{display:flex;gap:10px;margin-top:16px}
+  .btn{flex:1;border-radius:3px;font:500 14px "Roboto",sans-serif;text-transform:uppercase;letter-spacing:.5px;padding:11px 4px}
+  .btn.fill{background:#f57c00;color:#fff;border:0;box-shadow:0 1px 3px rgba(0,0,0,.25)}
+  .btn.fill:active{background:#e65100}
+  .btn.line{background:#fff;color:#ef6c00;border:1px solid #f57c00}
+  .btn.line:active{background:#fff3e0}
+  .btn:disabled{background:#e0e0e0 !important;color:#9e9e9e !important;border-color:#e0e0e0 !important;box-shadow:none !important}
+  .lock{display:flex;gap:10px;align-items:flex-start;background:#fafafa;border:1px solid #eee;border-radius:4px;
+    padding:10px 12px;margin-bottom:12px;font-size:13.5px;color:#616161;line-height:1.45}
+  .lock svg{flex:none;margin-top:1px}
+
+  .warn{background:#fff3e0;border-inline-start:4px solid #f57c00;border-radius:4px;padding:12px 14px;margin-bottom:10px;font-size:14px;line-height:1.45}
+  .warn b{color:#e65100}
+
+  .row{display:flex;justify-content:space-between;gap:12px;padding:11px 16px;border-top:1px solid #eee;font-size:14px}
+  .row:first-of-type{border-top:0}
+  .row span:first-child{color:#757575}
+  .ok{color:#2e7d32;font-weight:500} .no{color:#d32f2f;font-weight:500}
+
+  /* dialog ala Android */
+  .dim{position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;z-index:20;padding:24px}
+  .hidden{display:none !important}
+  .dlg{background:#fff;border-radius:4px;width:100%;max-width:340px;box-shadow:0 8px 24px rgba(0,0,0,.3)}
+  .dlg h2{font-size:19px;font-weight:500;margin:0;padding:22px 24px 10px}
+  .dlg p{margin:0;padding:0 24px;font-size:15px;color:#555;line-height:1.5}
+  .dlg .actions{padding:14px 8px 8px}
+  .kv{padding:6px 24px 0;font-size:14px;color:#555}
+  .kv div{padding:3px 0}
+  .kv code{font-family:"Roboto Mono",monospace;color:#212121;font-size:15px}
+  .dlg .note{margin:12px 24px 0;font-size:13.5px;color:#e65100}
+  .load{display:flex;align-items:center;gap:18px;padding:22px 24px;font-size:15px}
+  .spin{width:30px;height:30px;border-radius:50%;border:3px solid #ffe0b2;border-top-color:#f57c00;animation:r .8s linear infinite}
+  @keyframes r{to{transform:rotate(360deg)}}
+
+  /* pilih bahasa */
+  .langs{max-height:60vh;overflow-y:auto;border-top:1px solid #eee;border-bottom:1px solid #eee}
+  .lang{display:flex;align-items:center;gap:18px;padding:12px 24px;font-size:16px}
+  .lang:active{background:#fff3e0}
+  .radio{width:20px;height:20px;border-radius:50%;border:2px solid #9e9e9e;flex:none;display:grid;place-items:center}
+  .lang.on .radio{border-color:#f57c00}
+  .lang.on .radio::after{content:"";width:10px;height:10px;border-radius:50%;background:#f57c00}
+  .flag{width:28px;height:19px;border-radius:3px;overflow:hidden;flex:none;display:inline-block;
+    box-shadow:0 0 0 1px rgba(0,0,0,.14)}
+  .flag svg{width:100%;height:100%;display:block}
+  .langbtn{background:none;border:0;padding:10px 6px;display:flex;align-items:center}
+  .langbtn .flag{width:28px;height:19px;box-shadow:0 0 0 1px rgba(0,0,0,.12)}
+  .lang small{color:#9e9e9e;font-size:12.5px;margin-inline-start:auto}
+
+  .sw-row{display:flex;align-items:center;gap:14px}
+  .sw-row .txt{flex:1}
+  .sw-row .ttl{font-size:15px;font-weight:500}
+  .sw-row .desc{font-size:13px;color:#757575;margin-top:3px;line-height:1.4}
+  .switch{position:relative;width:46px;height:26px;flex:none}
+  .switch input{position:absolute;opacity:0;width:100%;height:100%;margin:0;z-index:2}
+  .switch .track{position:absolute;inset:4px 0;border-radius:9px;background:#bdbdbd;transition:background .15s}
+  .switch .knob{position:absolute;top:1px;left:0;width:24px;height:24px;border-radius:50%;background:#fafafa;
+    box-shadow:0 1px 3px rgba(0,0,0,.35);transition:transform .15s,background .15s}
+  .switch input:checked ~ .track{background:#ffb74d}
+  .switch input:checked ~ .knob{transform:translateX(22px);background:#f57c00}
+  .switch input:disabled ~ .track{background:#e0e0e0}
+  .switch input:disabled ~ .knob{background:#eeeeee}
+  [dir=rtl] .switch input:checked ~ .knob{transform:translateX(-22px)}
+  [dir=rtl] .switch .knob{left:auto;right:0}
+  .keep-note{font-size:12px;color:#9e9e9e;margin-top:10px}
+  .toast{position:fixed;left:50%;bottom:48px;transform:translateX(-50%);background:#323232;color:#fff;font-size:14px;
+    padding:10px 18px;border-radius:20px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:40;max-width:86%;text-align:center}
+  .toast.show{opacity:1}
+</style>
+</head>
+<body>
+
+<div class="bar">
+  <h1>Android id Changer</h1>
+  <span class="st" id="rootText">...</span>
+  <button class="langbtn" id="btnLang" aria-label="Language"><span class="flag" id="curFlag"></span></button>
+</div>
+
+<main>
+  <div class="card">
+    <div class="head" data-t="androidId"></div>
+    <div class="body">
+      <div id="curId" class="id mono empty" dir="ltr"></div>
+      <div class="small" data-t="tapCopy"></div>
+    </div>
+    <div class="actions">
+      <button id="btnReload" class="tbtn" data-t="refresh"></button>
+      <button id="btnCopy" class="tbtn" data-t="copy"></button>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="head" data-t="change"></div>
+    <div class="body">
+      <div id="lockNote" class="lock hidden">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#ef6c00" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+        <span data-t="lock" data-html="1"></span>
+      </div>
+      <label for="newId" data-t="newId"></label>
+      <input id="newId" class="mono" dir="ltr" maxlength="16"
+             autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
+      <div class="help" id="helpRow"><span id="hint"></span><span id="count" dir="ltr">0/16</span></div>
+      <div class="btns">
+        <button id="btnRandom" class="btn line" data-t="random"></button>
+        <button id="btnSave" class="btn fill" data-t="save"></button>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="body" style="padding:14px 16px">
+      <div class="sw-row">
+        <div class="txt"><div class="ttl" data-t="keep"></div><div class="desc" data-t="keepDesc"></div></div>
+        <label class="switch"><input type="checkbox" id="keepSw"><span class="track"></span><span class="knob"></span></label>
+      </div>
+      <div class="keep-note" data-t="keepNote"></div>
+    </div>
+  </div>
+
+  <div class="warn"><b data-t="warnT"></b> <span data-t="warn"></span> <span id="warn2" data-t="warn2"></span></div>
+
+  <div class="card">
+    <div class="head" data-t="dev"></div>
+    <div class="body" style="padding:6px 0 4px">
+      <div class="row"><span data-t="model"></span><span id="iModel">-</span></div>
+      <div class="row"><span data-t="android"></span><span id="iVer">-</span></div>
+      <div class="row"><span data-t="root"></span><span id="iRoot">-</span></div>
+      <div class="row"><span data-t="appVer"></span><span>1.0</span></div>
+    </div>
+  </div>
+</main>
+
+<div id="confirm" class="dim hidden">
+  <div class="dlg">
+    <h2 data-t="cTitle"></h2>
+    <div class="kv">
+      <div><span data-t="old"></span>: <code id="cOld" dir="ltr">-</code></div>
+      <div><span data-t="nw"></span>: <code id="cNew" dir="ltr">-</code></div>
+    </div>
+    <div class="actions"><button id="cNo" class="tbtn" data-t="cancel"></button><button id="cYes" class="tbtn" data-t="save"></button></div>
+  </div>
+</div>
+
+<div id="done" class="dim hidden">
+  <div class="dlg">
+    <h2 data-t="done"></h2>
+    <p><span data-t="doneText"></span><br><code class="mono" id="dId" dir="ltr" style="color:#212121">-</code></p>
+    <div class="note" data-t="doneNote"></div>
+    <div class="actions"><button id="dOk" class="tbtn" data-t="ok"></button></div>
+  </div>
+</div>
+
+<div id="langDlg" class="dim hidden">
+  <div class="dlg">
+    <h2 data-t="language"></h2>
+    <div class="langs" id="langList"></div>
+    <div class="actions"><button id="langClose" class="tbtn" data-t="cancel"></button></div>
+  </div>
+</div>
+
+<div id="loading" class="dim hidden">
+  <div class="dlg"><div class="load"><div class="spin"></div><span data-t="wait"></span></div></div>
+</div>
+
+<div id="toast" class="toast"></div>
+
+<script>
+/* ===================== TERJEMAHAN ===================== */
+var LANGS = {
+en:{lang:'English',rootOk:'ROOT OK',noRoot:'NO ROOT',androidId:'Android ID',tapCopy:'Tap the ID to copy',refresh:'Refresh',copy:'Copy',change:'Change Android ID',
+lock:'Root not detected. The Android ID can only be <b>viewed and copied</b>. To change it, root your phone, allow superuser access, then tap REFRESH.',
+newId:'New Android ID',ph:'e.g. 9f3a1c0b7e2d4a56',hint:'16 characters, 0-9 and a-f',hintBad:'Must be 16 characters',random:'Random',save:'Save',warnT:'Warning:',
+warn:'If your phone has been rebooted, please change the Android ID again. Copy the old ID first so you can restore it.',
+dev:'Device Info',model:'Model',android:'Android',root:'Root',active:'Active',none:'Not found',appVer:'App version',cTitle:'Save Android ID?',old:'Old',nw:'New',cancel:'Cancel',
+done:'Success',doneText:'Android ID changed to:',doneNote:'If your phone has been rebooted, please change the Android ID again.',ok:'OK',wait:'Please wait...',loading:'Loading...',
+notRead:'Unable to read',copied:'Copied to clipboard',noId:'No Android ID yet',copyFail:'Failed to copy',refreshed:'Android ID refreshed',rootNF:'Root not detected',
+needRoot:'Root is required to change it',same:'New ID is the same as the current one',saveFail:'Failed to save, check root permission',err:'Something went wrong',language:'Language'},
+
+id:{lang:'Bahasa Indonesia',noRoot:'TANPA ROOT',tapCopy:'Ketuk ID untuk menyalin',refresh:'Refresh',copy:'Salin',change:'Ganti Android ID',
+lock:'Root tidak terdeteksi. Android ID cuma bisa <b>dilihat dan disalin</b>. Untuk mengganti, HP harus di-root dan izinkan akses superuser, lalu tekan REFRESH.',
+newId:'Android ID baru',ph:'contoh 9f3a1c0b7e2d4a56',hint:'16 karakter, 0-9 dan a-f',hintBad:'Harus 16 karakter',random:'Acak',save:'Simpan',warnT:'Peringatan:',
+warn:'Jika sudah direboot, harap ganti Android ID lagi. Salin ID lama dulu sebelum mengganti biar bisa dikembalikan.',
+dev:'Info Perangkat',active:'Aktif',none:'Tidak ada',appVer:'Versi aplikasi',cTitle:'Simpan Android ID?',old:'Lama',nw:'Baru',cancel:'Batal',
+done:'Berhasil',doneText:'Android ID sudah diganti ke:',doneNote:'Jika sudah direboot, harap ganti Android ID lagi.',ok:'Oke',wait:'Mohon tunggu...',loading:'Memuat...',
+notRead:'Tidak terbaca',copied:'Disalin ke clipboard',noId:'Belum ada Android ID',copyFail:'Gagal menyalin',refreshed:'Android ID diperbarui',rootNF:'Root tidak terdeteksi',
+needRoot:'Butuh root untuk mengganti',same:'ID baru sama dengan yang sekarang',saveFail:'Gagal menyimpan, cek izin root',err:'Terjadi kesalahan',language:'Bahasa'},
+
+ms:{lang:'Bahasa Melayu',noRoot:'TIADA ROOT',tapCopy:'Ketik ID untuk menyalin',refresh:'Muat semula',copy:'Salin',change:'Tukar Android ID',
+lock:'Root tidak dikesan. Android ID hanya boleh <b>dilihat dan disalin</b>. Untuk menukarnya, root telefon anda, benarkan akses superuser, kemudian ketik MUAT SEMULA.',
+newId:'Android ID baharu',ph:'cth. 9f3a1c0b7e2d4a56',hint:'16 aksara, 0-9 dan a-f',hintBad:'Mesti 16 aksara',random:'Rawak',save:'Simpan',warnT:'Amaran:',
+warn:'Jika telefon telah dimulakan semula (reboot), sila tukar Android ID sekali lagi. Salin ID lama dahulu supaya boleh dipulihkan.',
+dev:'Maklumat Peranti',active:'Aktif',none:'Tiada',appVer:'Versi aplikasi',cTitle:'Simpan Android ID?',old:'Lama',nw:'Baharu',cancel:'Batal',
+done:'Berjaya',doneText:'Android ID telah ditukar kepada:',doneNote:'Jika telefon telah dimulakan semula, sila tukar Android ID sekali lagi.',ok:'OK',wait:'Sila tunggu...',loading:'Memuatkan...',
+notRead:'Tidak dapat dibaca',copied:'Disalin ke papan klip',noId:'Tiada Android ID lagi',copyFail:'Gagal menyalin',refreshed:'Android ID dikemas kini',rootNF:'Root tidak dikesan',
+needRoot:'Root diperlukan untuk menukar',same:'ID baharu sama dengan ID semasa',saveFail:'Gagal menyimpan, semak kebenaran root',err:'Berlaku ralat',language:'Bahasa'},
+
+es:{lang:'Español',noRoot:'SIN ROOT',tapCopy:'Toca el ID para copiarlo',refresh:'Actualizar',copy:'Copiar',change:'Cambiar Android ID',
+lock:'No se detectó root. El Android ID solo se puede <b>ver y copiar</b>. Para cambiarlo, rootea tu teléfono, permite el acceso de superusuario y toca ACTUALIZAR.',
+newId:'Nuevo Android ID',ph:'ej. 9f3a1c0b7e2d4a56',hint:'16 caracteres, 0-9 y a-f',hintBad:'Debe tener 16 caracteres',random:'Aleatorio',save:'Guardar',warnT:'Advertencia:',
+warn:'Si el teléfono se ha reiniciado, vuelve a cambiar el Android ID. Copia primero el ID anterior para poder restaurarlo.',
+dev:'Información del dispositivo',model:'Modelo',active:'Activo',none:'No encontrado',appVer:'Versión de la app',cTitle:'¿Guardar Android ID?',old:'Anterior',nw:'Nuevo',cancel:'Cancelar',
+done:'Listo',doneText:'El Android ID se cambió a:',doneNote:'Si el teléfono se ha reiniciado, vuelve a cambiar el Android ID.',ok:'Aceptar',wait:'Espera...',loading:'Cargando...',
+notRead:'No se pudo leer',copied:'Copiado al portapapeles',noId:'Aún no hay Android ID',copyFail:'No se pudo copiar',refreshed:'Android ID actualizado',rootNF:'No se detectó root',
+needRoot:'Se requiere root para cambiarlo',same:'El nuevo ID es igual al actual',saveFail:'No se pudo guardar, revisa el permiso root',err:'Algo salió mal',language:'Idioma'},
+
+pt:{lang:'Português',noRoot:'SEM ROOT',tapCopy:'Toque no ID para copiar',refresh:'Atualizar',copy:'Copiar',change:'Alterar Android ID',
+lock:'Root não detectado. O Android ID só pode ser <b>visto e copiado</b>. Para alterá-lo, faça root no celular, permita o acesso de superusuário e toque em ATUALIZAR.',
+newId:'Novo Android ID',ph:'ex. 9f3a1c0b7e2d4a56',hint:'16 caracteres, 0-9 e a-f',hintBad:'Deve ter 16 caracteres',random:'Aleatório',save:'Salvar',warnT:'Aviso:',
+warn:'Se o celular foi reiniciado, altere o Android ID novamente. Copie o ID antigo antes para poder restaurá-lo.',
+dev:'Informações do dispositivo',model:'Modelo',active:'Ativo',none:'Não encontrado',appVer:'Versão do app',cTitle:'Salvar Android ID?',old:'Antigo',nw:'Novo',cancel:'Cancelar',
+done:'Sucesso',doneText:'Android ID alterado para:',doneNote:'Se o celular foi reiniciado, altere o Android ID novamente.',ok:'OK',wait:'Aguarde...',loading:'Carregando...',
+notRead:'Não foi possível ler',copied:'Copiado para a área de transferência',noId:'Ainda não há Android ID',copyFail:'Falha ao copiar',refreshed:'Android ID atualizado',rootNF:'Root não detectado',
+needRoot:'É necessário root para alterar',same:'O novo ID é igual ao atual',saveFail:'Falha ao salvar, verifique a permissão root',err:'Algo deu errado',language:'Idioma'},
+
+fr:{lang:'Français',noRoot:'SANS ROOT',tapCopy:"Touchez l'ID pour le copier",refresh:'Actualiser',copy:'Copier',change:"Changer l'Android ID",
+lock:"Root non détecté. L'Android ID peut seulement être <b>affiché et copié</b>. Pour le changer, rootez votre téléphone, autorisez l'accès superutilisateur, puis touchez ACTUALISER.",
+newId:'Nouvel Android ID',ph:'ex. 9f3a1c0b7e2d4a56',hint:'16 caractères, 0-9 et a-f',hintBad:'Doit contenir 16 caractères',random:'Aléatoire',save:'Enregistrer',warnT:'Attention :',
+warn:"Si le téléphone a redémarré, changez à nouveau l'Android ID. Copiez d'abord l'ancien ID pour pouvoir le restaurer.",
+dev:"Infos de l'appareil",model:'Modèle',active:'Actif',none:'Introuvable',appVer:"Version de l'app",cTitle:"Enregistrer l'Android ID ?",old:'Ancien',nw:'Nouveau',cancel:'Annuler',
+done:'Réussi',doneText:"L'Android ID a été changé en :",doneNote:"Si le téléphone a redémarré, changez à nouveau l'Android ID.",ok:'OK',wait:'Veuillez patienter...',loading:'Chargement...',
+notRead:'Lecture impossible',copied:'Copié dans le presse-papiers',noId:"Pas encore d'Android ID",copyFail:'Échec de la copie',refreshed:'Android ID actualisé',rootNF:'Root non détecté',
+needRoot:'Root requis pour le changer',same:"Le nouvel ID est identique à l'actuel",saveFail:"Échec de l'enregistrement, vérifiez l'autorisation root",err:"Une erreur s'est produite",language:'Langue'},
+
+de:{lang:'Deutsch',noRoot:'KEIN ROOT',tapCopy:'Tippe auf die ID zum Kopieren',refresh:'Aktualisieren',copy:'Kopieren',change:'Android ID ändern',
+lock:'Kein Root erkannt. Die Android ID kann nur <b>angezeigt und kopiert</b> werden. Zum Ändern das Handy rooten, Superuser-Zugriff erlauben und dann auf AKTUALISIEREN tippen.',
+newId:'Neue Android ID',ph:'z. B. 9f3a1c0b7e2d4a56',hint:'16 Zeichen, 0-9 und a-f',hintBad:'Muss 16 Zeichen lang sein',random:'Zufällig',save:'Speichern',warnT:'Warnung:',
+warn:'Wenn das Handy neu gestartet wurde, ändere die Android ID bitte erneut. Kopiere zuerst die alte ID, um sie wiederherstellen zu können.',
+dev:'Geräteinfo',model:'Modell',active:'Aktiv',none:'Nicht gefunden',appVer:'App-Version',cTitle:'Android ID speichern?',old:'Alt',nw:'Neu',cancel:'Abbrechen',
+done:'Erfolgreich',doneText:'Android ID geändert zu:',doneNote:'Wenn das Handy neu gestartet wurde, ändere die Android ID bitte erneut.',ok:'OK',wait:'Bitte warten...',loading:'Wird geladen...',
+notRead:'Nicht lesbar',copied:'In die Zwischenablage kopiert',noId:'Noch keine Android ID',copyFail:'Kopieren fehlgeschlagen',refreshed:'Android ID aktualisiert',rootNF:'Kein Root erkannt',
+needRoot:'Zum Ändern ist Root nötig',same:'Neue ID ist gleich der aktuellen',saveFail:'Speichern fehlgeschlagen, Root-Berechtigung prüfen',err:'Etwas ist schiefgelaufen',language:'Sprache'},
+
+ru:{lang:'Русский',noRoot:'НЕТ ROOT',tapCopy:'Нажмите на ID, чтобы скопировать',refresh:'Обновить',copy:'Копировать',change:'Изменить Android ID',
+lock:'Root не обнаружен. Android ID можно только <b>просматривать и копировать</b>. Чтобы изменить его, получите root, разрешите доступ суперпользователя и нажмите ОБНОВИТЬ.',
+newId:'Новый Android ID',ph:'напр. 9f3a1c0b7e2d4a56',hint:'16 символов, 0-9 и a-f',hintBad:'Должно быть 16 символов',random:'Случайный',save:'Сохранить',warnT:'Внимание:',
+warn:'Если телефон был перезагружен, измените Android ID снова. Сначала скопируйте старый ID, чтобы его можно было восстановить.',
+dev:'Об устройстве',model:'Модель',active:'Есть',none:'Нет',appVer:'Версия приложения',cTitle:'Сохранить Android ID?',old:'Старый',nw:'Новый',cancel:'Отмена',
+done:'Готово',doneText:'Android ID изменён на:',doneNote:'Если телефон был перезагружен, измените Android ID снова.',ok:'ОК',wait:'Подождите...',loading:'Загрузка...',
+notRead:'Не удалось прочитать',copied:'Скопировано в буфер обмена',noId:'Android ID пока нет',copyFail:'Не удалось скопировать',refreshed:'Android ID обновлён',rootNF:'Root не обнаружен',
+needRoot:'Для изменения нужен root',same:'Новый ID совпадает с текущим',saveFail:'Не удалось сохранить, проверьте права root',err:'Что-то пошло не так',language:'Язык'},
+
+ar:{lang:'العربية',rootOk:'روت مفعّل',noRoot:'بدون روت',tapCopy:'اضغط على المعرّف لنسخه',refresh:'تحديث',copy:'نسخ',change:'تغيير Android ID',
+lock:'لم يتم اكتشاف الروت. يمكنك فقط <b>عرض ونسخ</b> Android ID. لتغييره، قم بعمل روت للهاتف واسمح بصلاحيات المستخدم الخارق، ثم اضغط تحديث.',
+newId:'Android ID جديد',ph:'9f3a1c0b7e2d4a56',hint:'16 حرفًا، 0-9 و a-f',hintBad:'يجب أن يكون 16 حرفًا',random:'عشوائي',save:'حفظ',warnT:'تحذير:',
+warn:'إذا تمت إعادة تشغيل الهاتف، يرجى تغيير Android ID مرة أخرى. انسخ المعرّف القديم أولًا لتتمكن من استعادته.',
+dev:'معلومات الجهاز',model:'الطراز',android:'أندرويد',root:'الروت',active:'مفعّل',none:'غير موجود',appVer:'إصدار التطبيق',cTitle:'حفظ Android ID؟',old:'القديم',nw:'الجديد',cancel:'إلغاء',
+done:'تم بنجاح',doneText:'تم تغيير Android ID إلى:',doneNote:'إذا تمت إعادة تشغيل الهاتف، يرجى تغيير Android ID مرة أخرى.',ok:'حسنًا',wait:'يرجى الانتظار...',loading:'جارٍ التحميل...',
+notRead:'تعذّرت القراءة',copied:'تم النسخ إلى الحافظة',noId:'لا يوجد Android ID بعد',copyFail:'فشل النسخ',refreshed:'تم تحديث Android ID',rootNF:'لم يتم اكتشاف الروت',
+needRoot:'يلزم الروت للتغيير',same:'المعرّف الجديد مطابق للحالي',saveFail:'فشل الحفظ، تحقق من صلاحية الروت',err:'حدث خطأ ما',language:'اللغة'},
+
+hi:{lang:'हिन्दी',noRoot:'रूट नहीं',tapCopy:'कॉपी करने के लिए ID पर टैप करें',refresh:'रिफ्रेश',copy:'कॉपी',change:'Android ID बदलें',
+lock:'रूट नहीं मिला। Android ID को सिर्फ़ <b>देखा और कॉपी</b> किया जा सकता है। बदलने के लिए फ़ोन रूट करें, सुपरयूज़र एक्सेस की अनुमति दें, फिर रिफ्रेश पर टैप करें।',
+newId:'नया Android ID',ph:'जैसे 9f3a1c0b7e2d4a56',hint:'16 अक्षर, 0-9 और a-f',hintBad:'16 अक्षर होने चाहिए',random:'रैंडम',save:'सेव करें',warnT:'चेतावनी:',
+warn:'अगर फ़ोन रीबूट हो गया है, तो कृपया Android ID फिर से बदलें। पुराना ID पहले कॉपी कर लें ताकि उसे वापस लगा सकें।',
+dev:'डिवाइस जानकारी',model:'मॉडल',root:'रूट',active:'सक्रिय',none:'नहीं मिला',appVer:'ऐप वर्ज़न',cTitle:'Android ID सेव करें?',old:'पुराना',nw:'नया',cancel:'रद्द करें',
+done:'सफल',doneText:'Android ID बदलकर यह हो गया:',doneNote:'अगर फ़ोन रीबूट हो गया है, तो कृपया Android ID फिर से बदलें।',ok:'ठीक है',wait:'कृपया प्रतीक्षा करें...',loading:'लोड हो रहा है...',
+notRead:'पढ़ा नहीं जा सका',copied:'क्लिपबोर्ड पर कॉपी हो गया',noId:'अभी कोई Android ID नहीं',copyFail:'कॉपी नहीं हो सका',refreshed:'Android ID रिफ्रेश हो गया',rootNF:'रूट नहीं मिला',
+needRoot:'बदलने के लिए रूट ज़रूरी है',same:'नया ID मौजूदा ID जैसा ही है',saveFail:'सेव नहीं हो सका, रूट अनुमति जाँचें',err:'कुछ गलत हो गया',language:'भाषा'},
+
+zh:{lang:'简体中文',rootOk:'已 ROOT',noRoot:'未 ROOT',tapCopy:'点击 ID 即可复制',refresh:'刷新',copy:'复制',change:'更改 Android ID',
+lock:'未检测到 Root。Android ID 只能<b>查看和复制</b>。如需更改，请先 Root 手机并允许超级用户权限，然后点击“刷新”。',
+newId:'新的 Android ID',ph:'例如 9f3a1c0b7e2d4a56',hint:'16 个字符，0-9 和 a-f',hintBad:'必须为 16 个字符',random:'随机',save:'保存',warnT:'警告：',
+warn:'如果手机已重启，请重新更改 Android ID。请先复制旧 ID，以便日后恢复。',
+dev:'设备信息',model:'型号',active:'已启用',none:'未找到',appVer:'应用版本',cTitle:'保存 Android ID？',old:'旧',nw:'新',cancel:'取消',
+done:'成功',doneText:'Android ID 已更改为：',doneNote:'如果手机已重启，请重新更改 Android ID。',ok:'确定',wait:'请稍候...',loading:'加载中...',
+notRead:'无法读取',copied:'已复制到剪贴板',noId:'暂无 Android ID',copyFail:'复制失败',refreshed:'Android ID 已刷新',rootNF:'未检测到 Root',
+needRoot:'需要 Root 才能更改',same:'新 ID 与当前 ID 相同',saveFail:'保存失败，请检查 Root 权限',err:'出错了',language:'语言'},
+
+ja:{lang:'日本語',noRoot:'ROOT なし',tapCopy:'ID をタップしてコピー',refresh:'更新',copy:'コピー',change:'Android ID を変更',
+lock:'Root が検出されません。Android ID は<b>表示とコピーのみ</b>できます。変更するには端末を Root 化し、スーパーユーザー権限を許可してから「更新」をタップしてください。',
+newId:'新しい Android ID',ph:'例 9f3a1c0b7e2d4a56',hint:'16 文字（0-9 と a-f）',hintBad:'16 文字で入力してください',random:'ランダム',save:'保存',warnT:'注意：',
+warn:'端末を再起動した場合は、Android ID をもう一度変更してください。元に戻せるよう、先に古い ID をコピーしておきましょう。',
+dev:'端末情報',model:'モデル',active:'有効',none:'なし',appVer:'アプリのバージョン',cTitle:'Android ID を保存しますか？',old:'旧',nw:'新',cancel:'キャンセル',
+done:'完了',doneText:'Android ID を次に変更しました：',doneNote:'端末を再起動した場合は、Android ID をもう一度変更してください。',ok:'OK',wait:'お待ちください...',loading:'読み込み中...',
+notRead:'読み取れません',copied:'クリップボードにコピーしました',noId:'Android ID がありません',copyFail:'コピーに失敗しました',refreshed:'Android ID を更新しました',rootNF:'Root が検出されません',
+needRoot:'変更には Root が必要です',same:'新しい ID は現在と同じです',saveFail:'保存に失敗しました。Root 権限を確認してください',err:'エラーが発生しました',language:'言語'},
+
+ko:{lang:'한국어',noRoot:'ROOT 없음',tapCopy:'ID를 탭하면 복사됩니다',refresh:'새로고침',copy:'복사',change:'Android ID 변경',
+lock:'루팅이 감지되지 않았습니다. Android ID는 <b>보기와 복사만</b> 할 수 있습니다. 변경하려면 휴대폰을 루팅하고 슈퍼유저 권한을 허용한 뒤 새로고침을 누르세요.',
+newId:'새 Android ID',ph:'예: 9f3a1c0b7e2d4a56',hint:'16자, 0-9 및 a-f',hintBad:'16자여야 합니다',random:'랜덤',save:'저장',warnT:'경고:',
+warn:'휴대폰을 재부팅했다면 Android ID를 다시 변경해 주세요. 복원할 수 있도록 기존 ID를 먼저 복사해 두세요.',
+dev:'기기 정보',model:'모델',root:'루팅',active:'활성',none:'없음',appVer:'앱 버전',cTitle:'Android ID를 저장할까요?',old:'기존',nw:'새 ID',cancel:'취소',
+done:'완료',doneText:'Android ID가 다음으로 변경되었습니다:',doneNote:'휴대폰을 재부팅했다면 Android ID를 다시 변경해 주세요.',ok:'확인',wait:'잠시만 기다려 주세요...',loading:'불러오는 중...',
+notRead:'읽을 수 없음',copied:'클립보드에 복사됨',noId:'아직 Android ID가 없습니다',copyFail:'복사 실패',refreshed:'Android ID 새로고침 완료',rootNF:'루팅이 감지되지 않음',
+needRoot:'변경하려면 루팅이 필요합니다',same:'새 ID가 현재 ID와 같습니다',saveFail:'저장 실패, 루트 권한을 확인하세요',err:'문제가 발생했습니다',language:'언어'},
+
+tr:{lang:'Türkçe',noRoot:'ROOT YOK',tapCopy:"Kopyalamak için ID'ye dokunun",refresh:'Yenile',copy:'Kopyala',change:"Android ID'yi değiştir",
+lock:"Root algılanmadı. Android ID yalnızca <b>görüntülenebilir ve kopyalanabilir</b>. Değiştirmek için telefonu rootlayın, süper kullanıcı erişimine izin verin ve YENİLE'ye dokunun.",
+newId:'Yeni Android ID',ph:'örn. 9f3a1c0b7e2d4a56',hint:'16 karakter, 0-9 ve a-f',hintBad:'16 karakter olmalı',random:'Rastgele',save:'Kaydet',warnT:'Uyarı:',
+warn:"Telefon yeniden başlatıldıysa lütfen Android ID'yi tekrar değiştirin. Geri yükleyebilmek için önce eski ID'yi kopyalayın.",
+dev:'Cihaz Bilgisi',active:'Aktif',none:'Yok',appVer:'Uygulama sürümü',cTitle:'Android ID kaydedilsin mi?',old:'Eski',nw:'Yeni',cancel:'İptal',
+done:'Başarılı',doneText:'Android ID şu şekilde değiştirildi:',doneNote:"Telefon yeniden başlatıldıysa lütfen Android ID'yi tekrar değiştirin.",ok:'Tamam',wait:'Lütfen bekleyin...',loading:'Yükleniyor...',
+notRead:'Okunamadı',copied:'Panoya kopyalandı',noId:'Henüz Android ID yok',copyFail:'Kopyalanamadı',refreshed:'Android ID yenilendi',rootNF:'Root algılanmadı',
+needRoot:'Değiştirmek için root gerekli',same:'Yeni ID mevcut ID ile aynı',saveFail:'Kaydedilemedi, root iznini kontrol edin',err:'Bir hata oluştu',language:'Dil'},
+
+vi:{lang:'Tiếng Việt',rootOk:'ĐÃ ROOT',noRoot:'CHƯA ROOT',tapCopy:'Chạm vào ID để sao chép',refresh:'Làm mới',copy:'Sao chép',change:'Đổi Android ID',
+lock:'Không phát hiện root. Android ID chỉ có thể <b>xem và sao chép</b>. Để đổi, hãy root điện thoại, cho phép quyền superuser rồi chạm LÀM MỚI.',
+newId:'Android ID mới',ph:'vd. 9f3a1c0b7e2d4a56',hint:'16 ký tự, 0-9 và a-f',hintBad:'Phải đủ 16 ký tự',random:'Ngẫu nhiên',save:'Lưu',warnT:'Cảnh báo:',
+warn:'Nếu điện thoại đã khởi động lại, vui lòng đổi Android ID lần nữa. Hãy sao chép ID cũ trước để có thể khôi phục.',
+dev:'Thông tin thiết bị',model:'Mẫu máy',active:'Đã bật',none:'Không có',appVer:'Phiên bản ứng dụng',cTitle:'Lưu Android ID?',old:'Cũ',nw:'Mới',cancel:'Hủy',
+done:'Thành công',doneText:'Android ID đã được đổi thành:',doneNote:'Nếu điện thoại đã khởi động lại, vui lòng đổi Android ID lần nữa.',ok:'OK',wait:'Vui lòng chờ...',loading:'Đang tải...',
+notRead:'Không đọc được',copied:'Đã sao chép vào bộ nhớ tạm',noId:'Chưa có Android ID',copyFail:'Sao chép thất bại',refreshed:'Đã làm mới Android ID',rootNF:'Không phát hiện root',
+needRoot:'Cần root để đổi',same:'ID mới giống ID hiện tại',saveFail:'Lưu thất bại, hãy kiểm tra quyền root',err:'Đã xảy ra lỗi',language:'Ngôn ngữ'},
+
+th:{lang:'ไทย',noRoot:'ไม่มี ROOT',tapCopy:'แตะที่ ID เพื่อคัดลอก',refresh:'รีเฟรช',copy:'คัดลอก',change:'เปลี่ยน Android ID',
+lock:'ไม่พบ root สามารถ<b>ดูและคัดลอก</b> Android ID ได้เท่านั้น หากต้องการเปลี่ยน ให้ root โทรศัพท์ อนุญาตสิทธิ์ superuser แล้วแตะ รีเฟรช',
+newId:'Android ID ใหม่',ph:'เช่น 9f3a1c0b7e2d4a56',hint:'16 ตัวอักษร, 0-9 และ a-f',hintBad:'ต้องมี 16 ตัวอักษร',random:'สุ่ม',save:'บันทึก',warnT:'คำเตือน:',
+warn:'หากรีบูตโทรศัพท์แล้ว โปรดเปลี่ยน Android ID อีกครั้ง คัดลอก ID เดิมไว้ก่อนเพื่อให้กู้คืนได้',
+dev:'ข้อมูลอุปกรณ์',model:'รุ่น',active:'เปิดใช้งาน',none:'ไม่พบ',appVer:'เวอร์ชันแอป',cTitle:'บันทึก Android ID?',old:'เดิม',nw:'ใหม่',cancel:'ยกเลิก',
+done:'สำเร็จ',doneText:'เปลี่ยน Android ID เป็น:',doneNote:'หากรีบูตโทรศัพท์แล้ว โปรดเปลี่ยน Android ID อีกครั้ง',ok:'ตกลง',wait:'โปรดรอสักครู่...',loading:'กำลังโหลด...',
+notRead:'อ่านไม่ได้',copied:'คัดลอกไปยังคลิปบอร์ดแล้ว',noId:'ยังไม่มี Android ID',copyFail:'คัดลอกไม่สำเร็จ',refreshed:'รีเฟรช Android ID แล้ว',rootNF:'ไม่พบ root',
+needRoot:'ต้องใช้ root เพื่อเปลี่ยน',same:'ID ใหม่ซ้ำกับ ID ปัจจุบัน',saveFail:'บันทึกไม่สำเร็จ ตรวจสอบสิทธิ์ root',err:'เกิดข้อผิดพลาด',language:'ภาษา'}
+};
+/* ===================== BENDERA ===================== */
+function star(cx, cy, r, rot, fill) {
+  var p = [];
+  for (var i = 0; i < 10; i++) {
+    var a = (rot || -90) * Math.PI / 180 + i * Math.PI / 5, rr = i % 2 ? r * 0.4 : r;
+    p.push((cx + rr * Math.cos(a)).toFixed(2) + ',' + (cy + rr * Math.sin(a)).toFixed(2));
+  }
+  return '<polygon fill="' + fill + '" points="' + p.join(' ') + '"/>';
+}
+function hbars(cols) { var h = 30 / cols.length, o = ''; cols.forEach(function (c, i) { o += '<rect y="' + (i * h) + '" width="45" height="' + (h + 0.1) + '" fill="' + c + '"/>'; }); return o; }
+function vbars(cols) { var w = 45 / cols.length, o = ''; cols.forEach(function (c, i) { o += '<rect x="' + (i * w) + '" width="' + (w + 0.1) + '" height="30" fill="' + c + '"/>'; }); return o; }
+var FLAGS = {
+  en: function () { // United Kingdom
+    return '<rect width="45" height="30" fill="#012169"/>' +
+      '<path d="M0 0L45 30M45 0L0 30" stroke="#fff" stroke-width="6"/>' +
+      '<path d="M0 0L45 30M45 0L0 30" stroke="#C8102E" stroke-width="2"/>' +
+      '<path d="M22.5 0V30M0 15H45" stroke="#fff" stroke-width="10"/>' +
+      '<path d="M22.5 0V30M0 15H45" stroke="#C8102E" stroke-width="6"/>'; },
+  id: function () { return hbars(['#CE1126', '#FFFFFF']); },
+  ms: function () { // Malaysia
+    var o = ''; for (var i = 0; i < 14; i++) o += '<rect y="' + (i * 30 / 14) + '" width="45" height="' + (30 / 14 + 0.1) + '" fill="' + (i % 2 ? '#fff' : '#CC0001') + '"/>';
+    return o + '<rect width="24" height="17.2" fill="#010066"/><circle cx="8.6" cy="8.6" r="5.6" fill="#FC0"/><circle cx="10" cy="8.6" r="4.6" fill="#010066"/>' + star(17.2, 8.6, 4, -90, '#FC0'); },
+  es: function () { return '<rect width="45" height="30" fill="#AA151B"/><rect y="7.5" width="45" height="15" fill="#F1BF00"/>'; },
+  pt: function () { // Brasil
+    return '<rect width="45" height="30" fill="#009C3B"/><polygon points="22.5,3.5 41,15 22.5,26.5 4,15" fill="#FFDF00"/>' +
+      '<circle cx="22.5" cy="15" r="6.8" fill="#002776"/><path d="M15.9 13.6Q22.5 12.2 29 16.4" stroke="#fff" stroke-width="1.3" fill="none"/>'; },
+  fr: function () { return vbars(['#0055A4', '#FFFFFF', '#EF4135']); },
+  de: function () { return hbars(['#000000', '#DD0000', '#FFCE00']); },
+  ru: function () { return hbars(['#FFFFFF', '#0039A6', '#D52B1E']); },
+  ar: function () { // Arab Saudi (disederhanakan)
+    return '<rect width="45" height="30" fill="#006C35"/><path d="M12 11.5h21M14 13.5h17" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/>' +
+      '<path d="M12 20.5h20.5" stroke="#fff" stroke-width="1.4" stroke-linecap="round"/><path d="M31 19v3" stroke="#fff" stroke-width="1.4"/>'; },
+  hi: function () { // India
+    return hbars(['#FF9933', '#FFFFFF', '#138808']) + '<circle cx="22.5" cy="15" r="3.6" fill="none" stroke="#000080" stroke-width="0.9"/><circle cx="22.5" cy="15" r="0.9" fill="#000080"/>'; },
+  zh: function () { // Tiongkok
+    return '<rect width="45" height="30" fill="#DE2910"/>' + star(7.5, 7.5, 4.5, -90, '#FFDE00') +
+      star(15, 3, 1.5, -54, '#FFDE00') + star(18, 6, 1.5, -72, '#FFDE00') + star(18, 10.5, 1.5, -90, '#FFDE00') + star(15, 13.5, 1.5, -108, '#FFDE00'); },
+  ja: function () { return '<rect width="45" height="30" fill="#fff"/><circle cx="22.5" cy="15" r="9" fill="#BC002D"/>'; },
+  ko: function () { // Korea Selatan (disederhanakan)
+    var tri = function (x, y, rot) { return '<g transform="translate(' + x + ',' + y + ') rotate(' + rot + ')" fill="#000"><rect x="-3.2" y="-2.6" width="6.4" height="1.2"/><rect x="-3.2" y="-0.6" width="6.4" height="1.2"/><rect x="-3.2" y="1.4" width="6.4" height="1.2"/></g>'; };
+    return '<rect width="45" height="30" fill="#fff"/><circle cx="22.5" cy="15" r="7" fill="#0047A0"/>' +
+      '<path d="M15.5 15A7 7 0 0 1 29.5 15A3.5 3.5 0 0 1 22.5 15A3.5 3.5 0 0 0 15.5 15Z" fill="#CD2E3A"/>' +
+      tri(9, 6.5, 56) + tri(36, 23.5, 56) + tri(36, 6.5, -56) + tri(9, 23.5, -56); },
+  tr: function () { // Turki
+    return '<rect width="45" height="30" fill="#E30A17"/><circle cx="16.5" cy="15" r="7.5" fill="#fff"/><circle cx="18.4" cy="15" r="6" fill="#E30A17"/>' + star(26.2, 15, 3.4, 180, '#fff'); },
+  vi: function () { return '<rect width="45" height="30" fill="#DA251D"/>' + star(22.5, 15.6, 9, -90, '#FFFF00'); },
+  th: function () { return hbars(['#A51931', '#F4F5F8', '#2D2A4A', '#2D2A4A', '#F4F5F8', '#A51931']); }
+};
+function flagSvg(code) {
+  return '<svg viewBox="0 0 45 30" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">' + (FLAGS[code] ? FLAGS[code]() : '') + '</svg>';
+}
+var LANGS_KEEP = {"en": {"keep": "Keep ID after reboot", "keepDesc": "Automatically re-applies this Android ID every time the phone restarts.", "keepOn": "ID will be kept after reboot", "keepOff": "Keep ID turned off", "keepNote": "On some phones (Xiaomi, Oppo, Vivo…) allow Autostart for this app.", "warn2": "Turn on \"Keep ID after reboot\" to re-apply it automatically."}, "id": {"keep": "Kunci ID setelah reboot", "keepDesc": "Android ID ini dipasang ulang otomatis setiap HP dinyalakan ulang.", "keepOn": "ID akan tetap setelah reboot", "keepOff": "Kunci ID dimatikan", "keepNote": "Di beberapa HP (Xiaomi, Oppo, Vivo, dll.) izinkan Autostart untuk aplikasi ini.", "warn2": "Nyalakan \"Kunci ID setelah reboot\" biar dipasang ulang otomatis."}, "ms": {"keep": "Kekalkan ID selepas reboot", "keepDesc": "Android ID ini dipasang semula secara automatik setiap kali telefon dimulakan semula.", "keepOn": "ID akan dikekalkan selepas reboot", "keepOff": "Kekalkan ID dimatikan", "keepNote": "Pada sesetengah telefon (Xiaomi, Oppo, Vivo…) benarkan Autostart untuk aplikasi ini.", "warn2": "Hidupkan \"Kekalkan ID selepas reboot\" supaya ia dipasang semula secara automatik."}, "es": {"keep": "Mantener ID tras reiniciar", "keepDesc": "Vuelve a aplicar este Android ID automáticamente cada vez que el teléfono se reinicia.", "keepOn": "El ID se mantendrá tras reiniciar", "keepOff": "Mantener ID desactivado", "keepNote": "En algunos teléfonos (Xiaomi, Oppo, Vivo…) permite el inicio automático de esta app.", "warn2": "Activa \"Mantener ID tras reiniciar\" para que se aplique automáticamente."}, "pt": {"keep": "Manter ID após reiniciar", "keepDesc": "Reaplica este Android ID automaticamente sempre que o celular reiniciar.", "keepOn": "O ID será mantido após reiniciar", "keepOff": "Manter ID desativado", "keepNote": "Em alguns celulares (Xiaomi, Oppo, Vivo…) permita a inicialização automática deste app.", "warn2": "Ative \"Manter ID após reiniciar\" para reaplicar automaticamente."}, "fr": {"keep": "Garder l'ID après redémarrage", "keepDesc": "Réapplique automatiquement cet Android ID à chaque redémarrage du téléphone.", "keepOn": "L'ID sera conservé après redémarrage", "keepOff": "Garder l'ID désactivé", "keepNote": "Sur certains téléphones (Xiaomi, Oppo, Vivo…), autorisez le démarrage automatique de cette app.", "warn2": "Activez « Garder l'ID après redémarrage » pour le réappliquer automatiquement."}, "de": {"keep": "ID nach Neustart behalten", "keepDesc": "Wendet diese Android ID nach jedem Neustart automatisch erneut an.", "keepOn": "ID bleibt nach Neustart erhalten", "keepOff": "ID behalten ausgeschaltet", "keepNote": "Erlaube auf manchen Handys (Xiaomi, Oppo, Vivo…) den Autostart für diese App.", "warn2": "Aktiviere „ID nach Neustart behalten“, damit sie automatisch erneut angewendet wird."}, "ru": {"keep": "Сохранять ID после перезагрузки", "keepDesc": "Автоматически применяет этот Android ID после каждой перезагрузки телефона.", "keepOn": "ID сохранится после перезагрузки", "keepOff": "Сохранение ID выключено", "keepNote": "На некоторых телефонах (Xiaomi, Oppo, Vivo…) разрешите автозапуск для этого приложения.", "warn2": "Включите «Сохранять ID после перезагрузки», чтобы он применялся автоматически."}, "ar": {"keep": "الاحتفاظ بالمعرّف بعد إعادة التشغيل", "keepDesc": "يُعاد تطبيق Android ID هذا تلقائيًا في كل مرة يُعاد فيها تشغيل الهاتف.", "keepOn": "سيتم الاحتفاظ بالمعرّف بعد إعادة التشغيل", "keepOff": "تم إيقاف الاحتفاظ بالمعرّف", "keepNote": "في بعض الهواتف (Xiaomi وOppo وVivo…) اسمح بالتشغيل التلقائي لهذا التطبيق.", "warn2": "فعّل \"الاحتفاظ بالمعرّف بعد إعادة التشغيل\" ليُعاد تطبيقه تلقائيًا."}, "hi": {"keep": "रीबूट के बाद ID बनाए रखें", "keepDesc": "फ़ोन हर बार रीस्टार्ट होने पर यह Android ID अपने-आप फिर से लगाया जाएगा।", "keepOn": "रीबूट के बाद ID बना रहेगा", "keepOff": "ID बनाए रखना बंद", "keepNote": "कुछ फ़ोन (Xiaomi, Oppo, Vivo…) में इस ऐप के लिए Autostart की अनुमति दें।", "warn2": "\"रीबूट के बाद ID बनाए रखें\" चालू करें ताकि यह अपने-आप फिर से लगे।"}, "zh": {"keep": "重启后保持 ID", "keepDesc": "每次手机重启后自动重新应用此 Android ID。", "keepOn": "重启后将保持 ID", "keepOff": "已关闭保持 ID", "keepNote": "部分手机（小米、OPPO、vivo 等）需允许本应用自启动。", "warn2": "开启“重启后保持 ID”即可自动重新应用。"}, "ja": {"keep": "再起動後も ID を維持", "keepDesc": "端末を再起動するたびに、この Android ID を自動で再適用します。", "keepOn": "再起動後も ID が維持されます", "keepOff": "ID の維持をオフにしました", "keepNote": "一部の端末（Xiaomi、OPPO、vivo など）では、このアプリの自動起動を許可してください。", "warn2": "「再起動後も ID を維持」をオンにすると自動で再適用されます。"}, "ko": {"keep": "재부팅 후 ID 유지", "keepDesc": "휴대폰을 재시작할 때마다 이 Android ID를 자동으로 다시 적용합니다.", "keepOn": "재부팅 후에도 ID가 유지됩니다", "keepOff": "ID 유지가 꺼졌습니다", "keepNote": "일부 휴대폰(Xiaomi, Oppo, Vivo 등)에서는 이 앱의 자동 시작을 허용하세요.", "warn2": "\"재부팅 후 ID 유지\"를 켜면 자동으로 다시 적용됩니다."}, "tr": {"keep": "Yeniden başlatınca ID'yi koru", "keepDesc": "Telefon her yeniden başladığında bu Android ID otomatik olarak tekrar uygulanır.", "keepOn": "ID yeniden başlatmadan sonra korunacak", "keepOff": "ID koruma kapatıldı", "keepNote": "Bazı telefonlarda (Xiaomi, Oppo, Vivo…) bu uygulama için otomatik başlatmaya izin verin.", "warn2": "Otomatik uygulanması için \"Yeniden başlatınca ID'yi koru\" seçeneğini açın."}, "vi": {"keep": "Giữ ID sau khi khởi động lại", "keepDesc": "Tự động áp dụng lại Android ID này mỗi khi điện thoại khởi động lại.", "keepOn": "ID sẽ được giữ sau khi khởi động lại", "keepOff": "Đã tắt giữ ID", "keepNote": "Trên một số điện thoại (Xiaomi, Oppo, Vivo…) hãy cho phép ứng dụng này tự khởi động.", "warn2": "Bật \"Giữ ID sau khi khởi động lại\" để tự động áp dụng lại."}, "th": {"keep": "คง ID หลังรีบูต", "keepDesc": "ใช้ Android ID นี้ซ้ำโดยอัตโนมัติทุกครั้งที่รีสตาร์ทโทรศัพท์", "keepOn": "ID จะคงอยู่หลังรีบูต", "keepOff": "ปิดการคง ID แล้ว", "keepNote": "ในโทรศัพท์บางรุ่น (Xiaomi, Oppo, Vivo…) โปรดอนุญาตให้แอปนี้เริ่มอัตโนมัติ", "warn2": "เปิด \"คง ID หลังรีบูต\" เพื่อให้ใช้ซ้ำโดยอัตโนมัติ"}};
+for (var _c in LANGS_KEEP) for (var _k in LANGS_KEEP[_c]) LANGS[_c][_k] = LANGS_KEEP[_c][_k];
+var LANG_ORDER = ['en','id','ms','es','pt','fr','de','ru','ar','hi','zh','ja','ko','tr','vi','th'];
+
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var current = '', toastTimer = null, rooted = false, lang = 'en';
+
+  // ---------- bahasa ----------
+  function t(k) { return (LANGS[lang] && LANGS[lang][k]) || LANGS.en[k] || k; }
+  function store(k, v) { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { return null; } }
+  function applyLang() {
+    document.documentElement.lang = lang;
+    document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
+    var els = document.querySelectorAll('[data-t]');
+    for (var i = 0; i < els.length; i++) {
+      var k = els[i].getAttribute('data-t');
+      if (els[i].hasAttribute('data-html')) els[i].innerHTML = t(k); else els[i].textContent = t(k);
+    }
+    $('newId').placeholder = t('ph');
+    $('curFlag').innerHTML = flagSvg(lang);
+    if (!$('helpRow').classList.contains('bad')) $('hint').textContent = t('hint');
+    setRootLabels();
+    setCurrent(current, true);
+  }
+  function buildLangList() {
+    var box = $('langList'); box.innerHTML = '';
+    LANG_ORDER.forEach(function (code) {
+      var row = document.createElement('div');
+      row.className = 'lang' + (code === lang ? ' on' : '');
+      row.innerHTML = '<span class="radio"></span><span class="flag">' + flagSvg(code) + '</span><span></span><small dir="ltr">' + code.toUpperCase() + '</small>';
+      row.children[2].textContent = LANGS[code].lang;
+      row.onclick = function () { lang = code; store('lang', code); applyLang(); hide('langDlg'); };
+      box.appendChild(row);
+    });
+  }
+  $('btnLang').onclick = function () { buildLangList(); show('langDlg'); };
+  $('langClose').onclick = function () { hide('langDlg'); };
+
+  // ---------- dasar ----------
+  function bridge() { return (typeof window.Root !== 'undefined' && window.Root) ? window.Root : null; }
+  function sh(cmd) {
+    var b = bridge();
+    if (!b) throw new Error('bridge');
+    var out = b.run(cmd + ' 2>&1');
+    return out == null ? '' : String(out);
+  }
+  function show(id) { $(id).classList.remove('hidden'); }
+  function hide(id) { $(id).classList.add('hidden'); }
+  function toast(k) {
+    var el = $('toast'); el.textContent = t(k); el.className = 'toast show';
+    clearTimeout(toastTimer); toastTimer = setTimeout(function () { el.className = 'toast'; }, 2000);
+  }
+  function busy(fn) {
+    show('loading');
+    setTimeout(function () {
+      try { fn(); } catch (e) { toast('err'); }
+      hide('loading');
+    }, 60);
+  }
+
+  // ---------- root ----------
+  function setRootLabels() {
+    $('rootText').textContent = rooted ? t('rootOk') : t('noRoot');
+    $('iRoot').textContent = rooted ? t('active') : t('none');
+    $('iRoot').className = rooted ? 'ok' : 'no';
+  }
+  function setRoot(ok) {
+    rooted = ok;
+    setRootLabels();
+    // tanpa root: kolom ganti ID dikunci, ID tetap bisa dilihat & disalin
+    $('lockNote').classList.toggle('hidden', ok);
+    $('newId').disabled = !ok;
+    $('btnRandom').disabled = !ok;
+    $('btnSave').disabled = !ok;
+    if (!ok) { $('newId').value = ''; updateCount(); }
+    if (typeof syncKeepUi === 'function') syncKeepUi();
+  }
+  function hasRoot() { try { return /(^|\n)\s*0\s*$/.test(sh('id -u')); } catch (e) { return false; } }
+  function readId() {
+    if (!rooted) {
+      try { var b = bridge(); var a = b && b.androidId ? String(b.androidId() || '') : ''; return /^[0-9a-fA-F]+$/.test(a) ? a.toLowerCase() : ''; }
+      catch (e) { return ''; }
+    }
+    var lines = sh('settings get secure android_id').trim().split('\n');
+    var v = (lines[lines.length - 1] || '').trim();
+    return /^[0-9a-fA-F]{1,64}$/.test(v) ? v.toLowerCase() : '';
+  }
+  var loaded = false;
+  function setCurrent(id, relabelOnly) {
+    if (!relabelOnly) { current = id || ''; loaded = true; }
+    var el = $('curId');
+    if (current) { el.textContent = current; el.classList.remove('empty'); }
+    else { el.textContent = loaded ? t('notRead') : t('loading'); el.classList.add('empty'); }
+  }
+  function loadDevice() {
+    var ua = navigator.userAgent, m = ua.match(/Android ([\d.]+);\s*([^;)]+?)(?:\sBuild|\))/);
+    if (m) { $('iVer').textContent = m[1]; if (!/^wv$|^K$/.test(m[2])) $('iModel').textContent = m[2]; }
+    if (!rooted) return;
+    try {
+      var info = sh('getprop ro.product.model; getprop ro.build.version.release').trim().split('\n');
+      if (info[0]) $('iModel').textContent = info[0].trim();
+      if (info[1]) $('iVer').textContent = info[1].trim();
+    } catch (e) {}
+  }
+  function start() {
+    busy(function () {
+      setRoot(hasRoot());
+      setCurrent(readId());
+      loadDevice();
+    });
+  }
+
+  // ---------- simpan data (Android/data/androididchanger.app.wavers/) ----------
+  function pad(n) { return (n < 10 ? '0' : '') + n; }
+  function saveFile(rel, text) {
+    try { var b = bridge(); if (b && b.save) { b.save(rel, text); return true; } } catch (e) {}
+    return false;
+  }
+  function writeCredit() {
+    saveFile('\u00A9wavers', 'Android id Changer\n\u00A9 Wavers\nPackage: androididchanger.app.wavers\nVersion: 1.0\n');
+  }
+  function saveRecent(oldId, newId) {
+    var d = new Date();
+    var date = d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+    var time = pad(d.getHours()) + ':' + pad(d.getMinutes()) + ':' + pad(d.getSeconds());
+    var name = 'recent id/' + date + '_' + time.replace(/:/g, '-') + '.txt';
+    saveFile(name, 'Android id Changer - \u00A9 Wavers\n' +
+      'Date   : ' + date + ' ' + time + '\n' +
+      'Old ID : ' + (oldId || '-') + '\n' +
+      'New ID : ' + newId + '\n');
+  }
+
+  // ---------- kunci ID setelah reboot ----------
+  // file keep_id dibaca BootReceiver saat HP selesai menyala, lalu dipasang ulang via root
+  function keepOn() { return store('keep') !== '0'; }
+  function syncKeepUi() {
+    $('keepSw').checked = keepOn();
+    $('keepSw').disabled = !rooted;
+    $('warn2').classList.toggle('hidden', keepOn() && rooted);
+  }
+  function writeKeep(id) { saveFile('keep_id', id || ''); }
+  $('keepSw').addEventListener('change', function () {
+    if (!rooted) { this.checked = false; toast('needRoot'); return; }
+    store('keep', this.checked ? '1' : '0');
+    if (this.checked) { if (current) writeKeep(current); toast('keepOn'); }
+    else { writeKeep(''); toast('keepOff'); }
+    syncKeepUi();
+  });
+
+  // ---------- input ----------
+  function clean(v) { return (v || '').toLowerCase().replace(/[^0-9a-f]/g, '').slice(0, 16); }
+  function updateCount() {
+    $('count').textContent = $('newId').value.length + '/16';
+    $('newId').classList.remove('bad');
+    $('helpRow').classList.remove('bad');
+    $('hint').textContent = t('hint');
+  }
+  $('newId').addEventListener('input', function () {
+    var v = clean(this.value); if (this.value !== v) this.value = v; updateCount();
+  });
+  function randomId() {
+    var a = new Uint8Array(8), s = '';
+    window.crypto.getRandomValues(a);
+    for (var i = 0; i < a.length; i++) s += ('0' + a[i].toString(16)).slice(-2);
+    if (s.charAt(0) === '0') s = (1 + Math.floor(Math.random() * 15)).toString(16) + s.slice(1);
+    return s;
+  }
+  function copyText(text) {
+    if (!text) { toast('noId'); return; }
+    try { var b = bridge(); if (b && b.copy) { b.copy(text); toast('copied'); return; } } catch (e) {}
+    try {
+      var ta = document.createElement('textarea'); ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+      document.body.appendChild(ta); ta.select(); document.execCommand('copy'); document.body.removeChild(ta);
+      toast('copied');
+    } catch (e) { toast('copyFail'); }
+  }
+
+  // ---------- tombol ----------
+  $('btnCopy').onclick = function () { copyText(current); };
+  $('curId').onclick = function () { if (current) copyText(current); };
+  $('btnReload').onclick = function () {
+    busy(function () {
+      setRoot(hasRoot()); setCurrent(readId()); loadDevice();
+      toast(rooted ? 'refreshed' : 'rootNF');
+    });
+  };
+  $('btnRandom').onclick = function () { $('newId').value = randomId(); updateCount(); };
+  $('btnSave').onclick = function () {
+    var v = clean($('newId').value); $('newId').value = v; updateCount();
+    if (!rooted) { toast('needRoot'); return; }
+    if (v.length !== 16) {
+      $('newId').classList.add('bad'); $('helpRow').classList.add('bad');
+      $('hint').textContent = t('hintBad');
+      return;
+    }
+    if (v === current) { toast('same'); return; }
+    $('cOld').textContent = current || '-'; $('cNew').textContent = v;
+    show('confirm');
+  };
+  $('cNo').onclick = function () { hide('confirm'); };
+  $('cYes').onclick = function () {
+    hide('confirm');
+    var v = $('cNew').textContent;
+    busy(function () {
+      var after = '';
+      var before = current;
+      try { sh('settings put secure android_id ' + v); after = readId(); } catch (e) {}
+      if (after === v) {
+        saveRecent(before, after);
+        if (keepOn()) writeKeep(after);
+        setCurrent(after); $('dId').textContent = after; $('newId').value = ''; updateCount(); show('done');
+      } else {
+        if (after) setCurrent(after);
+        toast('saveFail');
+      }
+    });
+  };
+  $('dOk').onclick = function () { hide('done'); };
+
+  // default: English, kecuali user sudah pilih bahasa lain
+  var saved = store('lang');
+  if (saved && LANGS[saved]) lang = saved;
+  applyLang();
+  writeCredit();
+  start();
+})();
+</script>
+</body>
+</html>
